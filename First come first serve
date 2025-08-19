@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>FCFS Scheduler</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    table, th, td { border: 1px solid black; border-collapse: collapse; padding: 5px; }
+    .gantt-bar {
+      display: inline-block;
+      padding: 10px;
+      margin: 2px;
+      background-color: #2196F3;
+      color: white;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h2>First Come First Serve (FCFS) CPU Scheduling Simulator</h2>
+
+  <h3>Process Input</h3>
+  <table id="processTable">
+    <tr>
+      <th>Process ID</th>
+      <th>Arrival Time</th>
+      <th>Burst Time</th>
+    </tr>
+    <tr>
+      <td><input value="P1" /></td>
+      <td><input type="number" value="0" /></td>
+      <td><input type="number" value="5" /></td>
+    </tr>
+    <tr>
+      <td><input value="P2" /></td>
+      <td><input type="number" value="1" /></td>
+      <td><input type="number" value="3" /></td>
+    </tr>
+    <tr>
+      <td><input value="P3" /></td>
+      <td><input type="number" value="2" /></td>
+      <td><input type="number" value="8" /></td>
+    </tr>
+    <tr>
+      <td><input value="P4" /></td>
+      <td><input type="number" value="3" /></td>
+      <td><input type="number" value="6" /></td>
+    </tr>
+  </table>
+
+  <br />
+  <button onclick="simulateFCFS()">Run FCFS</button>
+
+  <h3>Gantt Chart</h3>
+  <div id="ganttChart"></div>
+
+  <h3>Process Details</h3>
+  <table id="resultTable">
+    <tr>
+      <th>Process ID</th>
+      <th>Arrival Time</th>
+      <th>Burst Time</th>
+      <th>Completion Time</th>
+      <th>Turnaround Time</th>
+      <th>Waiting Time</th>
+    </tr>
+  </table>
+
+  <h3>Summary</h3>
+  <p id="results"></p>
+
+  <script>
+    function simulateFCFS() {
+      const rows = document.querySelectorAll("#processTable tr");
+      const processes = [];
+
+      for (let i = 1; i < rows.length; i++) {
+        const cells = rows[i].querySelectorAll("input");
+        processes.push({
+          id: cells[0].value,
+          arrival: parseInt(cells[1].value),
+          burst: parseInt(cells[2].value),
+          completion: 0,
+          turnaround: 0,
+          waiting: 0
+        });
+      }
+
+      // Sort by arrival time (FCFS order)
+      processes.sort((a, b) => a.arrival - b.arrival);
+
+      let time = 0;
+      let gantt = [];
+
+      processes.forEach(p => {
+        // If CPU idle, jump time to arrival
+        if (time < p.arrival) time = p.arrival;
+
+        const start = time;
+        const end = time + p.burst;
+
+        gantt.push({ id: p.id, start, end });
+
+        p.completion = end;
+        p.turnaround = p.completion - p.arrival;
+        p.waiting = p.turnaround - p.burst;
+
+        time = end;
+      });
+
+      // Display Gantt Chart
+      const chart = document.getElementById("ganttChart");
+      chart.innerHTML = "";
+      gantt.forEach(g => {
+        const div = document.createElement("div");
+        div.className = "gantt-bar";
+        div.textContent = `${g.id} (${g.start}-${g.end})`;
+        chart.appendChild(div);
+      });
+
+      // Display process table
+      const resultTable = document.getElementById("resultTable");
+      resultTable.innerHTML = `
+        <tr>
+          <th>Process ID</th>
+          <th>Arrival Time</th>
+          <th>Burst Time</th>
+          <th>Completion Time</th>
+          <th>Turnaround Time</th>
+          <th>Waiting Time</th>
+        </tr>
+      `;
+
+      let totalWT = 0,
+        totalTAT = 0;
+
+      processes.forEach(p => {
+        totalWT += p.waiting;
+        totalTAT += p.turnaround;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.arrival}</td>
+          <td>${p.burst}</td>
+          <td>${p.completion}</td>
+          <td>${p.turnaround}</td>
+          <td>${p.waiting}</td>
+        `;
+        resultTable.appendChild(row);
+      });
+
+      // Display averages
+      const avgWT = (totalWT / processes.length).toFixed(2);
+      const avgTAT = (totalTAT / processes.length).toFixed(2);
+
+      document.getElementById("results").innerHTML = `
+        Average Waiting Time: ${avgWT} <br />
+        Average Turnaround Time: ${avgTAT}
+      `;
+    }
+  </script>
+</body>
+</html>
